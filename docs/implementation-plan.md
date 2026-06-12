@@ -11,7 +11,7 @@ Status: implemented in this repository.
 - Legacy SSE compatibility endpoint at `/sse`.
 - Health and readiness endpoints.
 - Environment-driven configuration.
-- Bearer-token protection for public MCP endpoints.
+- Optional bearer-token protection for MCP clients that support custom headers.
 - Live Spark client abstraction with session/signature helpers.
 - Mock Spark backend for demos without credentials.
 - Initial MCP tools for listing search, listing lookup, comparable sales, market statistics, trends, and open houses.
@@ -71,7 +71,9 @@ Deliverable: live-compatible MCP tools with documented assumptions.
 
 Prepare the hosted service for private team usage.
 
-- Set `MCP_AUTH_TOKEN` in the deployment environment.
+- Confirm the target Claude connector authentication path before production.
+- Use OAuth-compatible connector auth if Claude.ai hosted connectors are the target client.
+- Use `MCP_AUTH_TOKEN` only for MCP Inspector, gateway testing, or compatible clients that can send custom bearer headers.
 - Confirm HTTPS endpoint behavior.
 - Limit CORS origins if browser-based clients need access.
 - Review logs to avoid recording secrets or restricted MLS payloads.
@@ -109,4 +111,5 @@ Deliverable: acceptance test notes with examples that use only license-safe fiel
 - Are sold data and market statistics enabled for the client?
 - Which fields must be suppressed from Claude responses?
 - Should comparable-sale search accept coordinates only, or should address geocoding be added?
+- Which Claude connector auth mode should be used: OAuth/DCR/CIMD, Anthropic-held credentials, gateway controls, or an approved no-auth/private boundary?
 - Should the hosted endpoint be restricted further by IP allowlist, gateway policy, or SSO in production?

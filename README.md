@@ -10,7 +10,7 @@ This repository demonstrates the proposed MCP server shape before live ARMLS cre
 
 - FastMCP-based Python server with Streamable HTTP transport.
 - Starlette/Uvicorn ASGI deployment shape for Railway or Render.
-- Environment-based configuration for Spark credentials and public MCP bearer auth.
+- Environment-based configuration for Spark credentials and an optional generic MCP bearer guard.
 - Spark API client abstraction with signed-session authentication helpers.
 - Mock mode with synthetic Spark-shaped responses for demos and tests.
 - Read-only MCP tool interfaces for listing search, listing lookup, comparable sales, market statistics, trends, and open houses.
@@ -76,7 +76,7 @@ The default `.env.example` runs in mock mode and does not require credentials.
 | `SPARK_API_BASE_URL` | Yes | Defaults to `https://sparkapi.com`. |
 | `SPARK_API_VERSION` | Yes | Defaults to `v1`. |
 | `SPARK_TIMEOUT_SECONDS` | Yes | HTTP timeout for Spark requests. |
-| `MCP_AUTH_TOKEN` | Public deploys | Protects MCP endpoints with `Authorization: Bearer <token>`. |
+| `MCP_AUTH_TOKEN` | Optional | Generic bearer guard for MCP clients that support custom `Authorization` headers. Not a direct Claude.ai static-token auth path. |
 | `PORT` | Deploy/local | Defaults to `8000`. Railway/Render may inject this. |
 | `CORS_ALLOW_ORIGINS` | Optional | Comma-separated allowed browser origins if needed. |
 
@@ -102,11 +102,14 @@ Useful endpoints:
 - `POST/GET /mcp`: Streamable HTTP MCP endpoint.
 - `GET /sse`: legacy SSE compatibility endpoint.
 
-If `MCP_AUTH_TOKEN` is set, MCP clients must send:
+If `MCP_AUTH_TOKEN` is set, compatible MCP clients must send:
 
 ```text
 Authorization: Bearer <token>
 ```
+
+This is useful for MCP Inspector, gateways, and clients that support custom headers.
+Claude.ai hosted custom connectors currently do not support user-pasted static bearer tokens.
 
 ## Test
 
@@ -134,13 +137,23 @@ Choose Streamable HTTP and connect to:
 http://localhost:8000/mcp
 ```
 
+If `MCP_AUTH_TOKEN` is set for local testing, configure MCP Inspector with:
+
+```text
+Authorization: Bearer <token>
+```
+
 For a hosted Claude connector, deploy the app over HTTPS and configure the connector URL as:
 
 ```text
 https://<service-host>/mcp
 ```
 
-When `MCP_AUTH_TOKEN` is set, include the bearer token in the connector headers.
+For Claude.ai hosted custom connectors, validate the connector authentication path before
+production. Current Claude connector documentation supports OAuth-style connector auth
+or no-auth servers; it does not support user-pasted static bearer tokens. The bearer
+guard in this repo should be treated as an interim proof-of-approach guard for Inspector,
+gateway testing, or non-Claude clients unless OAuth support is added.
 
 ## Deployment Notes
 
@@ -150,7 +163,8 @@ When `MCP_AUTH_TOKEN` is set, include the bearer token in the connector headers.
 - Set environment variables in Railway.
 - Use the included `Procfile`: `web: armls-mcp`.
 - Keep `SPARK_MOCK_MODE=true` until live credential testing begins.
-- Set `MCP_AUTH_TOKEN` before exposing the service URL.
+- For generic MCP clients, set `MCP_AUTH_TOKEN` before exposing the service URL.
+- For Claude.ai hosted connectors, validate OAuth-compatible auth or an approved no-auth/private access boundary before production.
 
 ### Render
 
@@ -158,7 +172,8 @@ When `MCP_AUTH_TOKEN` is set, include the bearer token in the connector headers.
 - Build command: `pip install -e .`.
 - Start command: `armls-mcp`.
 - Set the same environment variables listed above.
-- Ensure the public endpoint is HTTPS and bearer-token protected.
+- Ensure the public endpoint is HTTPS.
+- Do not assume Claude.ai can pass a static bearer token; validate OAuth-compatible auth or an approved no-auth/private access boundary before production.
 
 ## How To Add A New Tool
 
@@ -174,7 +189,8 @@ When `MCP_AUTH_TOKEN` is set, include the bearer token in the connector headers.
 
 - Keep all credentials in environment variables.
 - Do not commit `.env`, private planning material, or credential screenshots.
-- Set `MCP_AUTH_TOKEN` for every public deployment.
+- Use `MCP_AUTH_TOKEN` only with clients or gateways that can send custom bearer headers.
+- For Claude.ai hosted connectors, implement an OAuth-compatible auth path or explicitly validate that no-auth mode is acceptable for the client's deployment boundary.
 - Keep tool outputs read-only and compact.
 - Do not expose private remarks, agent-only data, showing instructions, or other restricted MLS fields unless the client's ARMLS license explicitly permits it.
 - Review ARMLS/FBS rules before enabling any consumer-facing or IDX-like use.
@@ -187,7 +203,8 @@ When `MCP_AUTH_TOKEN` is set, include the bearer token in the connector headers.
 - Are closed sales and market statistics available under the client's credentials?
 - Which fields are approved for internal Claude responses, and which must be suppressed?
 - Should comparable-sale search resolve addresses from MLS data only, or should a licensed geocoding service be added later?
-- What bearer-token rotation, access logging, and team access controls are required before production rollout?
+- What Claude connector auth mode should be used for production: OAuth/DCR/CIMD, Anthropic-held credentials, gateway-level controls, or a no-auth server behind an approved boundary?
+- What token rotation, access logging, and team access controls are required before production rollout?
 
 ## Additional Documentation
 

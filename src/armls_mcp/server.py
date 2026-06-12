@@ -32,10 +32,12 @@ register_tools(mcp, spark)
 
 
 class BearerAuthMiddleware(BaseHTTPMiddleware):
-    """Simple bearer-token protection for public MCP endpoints.
+    """Simple bearer-token protection for compatible MCP clients.
 
-    For production, set MCP_AUTH_TOKEN and configure the Claude connector/Inspector with
-    `Authorization: Bearer <token>`. If the token is unset, auth is disabled for local dev.
+    This is useful for MCP Inspector, gateways, and clients that can send custom headers.
+    Claude.ai hosted connectors currently require OAuth-compatible auth or no-auth mode;
+    they do not support user-pasted static bearer tokens. If the token is unset, this
+    middleware is disabled for local development and connector compatibility testing.
     """
 
     async def dispatch(

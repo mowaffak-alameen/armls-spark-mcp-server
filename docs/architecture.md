@@ -32,7 +32,11 @@ The current repository is a proof-of-approach. It is safe to share before live c
 - `/health`: simple health probe.
 - `/ready`: lightweight readiness response.
 
-Bearer-token middleware protects non-health endpoints when `MCP_AUTH_TOKEN` is set.
+Bearer-token middleware can protect non-health endpoints when `MCP_AUTH_TOKEN` is set
+and the MCP client can send custom `Authorization` headers. This is useful for MCP
+Inspector, gateway testing, and compatible non-Claude clients. Claude.ai hosted custom
+connectors currently require OAuth-compatible auth or no-auth mode, so the bearer guard
+should not be treated as the final Claude connector auth design without validation.
 
 ### MCP Tool Layer
 
@@ -70,8 +74,8 @@ The server selects the backend using `SPARK_MOCK_MODE`.
 
 ## Request Flow
 
-1. Claude or MCP Inspector calls the remote `/mcp` endpoint.
-2. Bearer middleware checks `Authorization: Bearer <token>` if `MCP_AUTH_TOKEN` is configured.
+1. An MCP client, such as Claude or MCP Inspector, calls the remote `/mcp` endpoint.
+2. If `MCP_AUTH_TOKEN` is configured and the client sends custom headers, bearer middleware checks `Authorization: Bearer <token>`.
 3. FastMCP dispatches the requested tool.
 4. The tool validates input and builds Spark query params.
 5. The selected Spark backend returns a Spark-shaped payload.
@@ -125,14 +129,18 @@ Public deployments should set:
 
 - `SPARK_MOCK_MODE`
 - `SPARK_API_KEY` and `SPARK_API_SECRET` when live mode is enabled
-- `MCP_AUTH_TOKEN`
 - `PORT`
+
+For generic MCP clients or gateway testing, deployments can also set `MCP_AUTH_TOKEN`.
+For Claude.ai hosted custom connectors, validate OAuth-compatible auth or an approved
+no-auth/private access boundary before production.
 
 ## Security Boundaries
 
 - Credentials are environment-only.
 - `.env` and `developer/` are ignored by Git.
-- MCP endpoint auth is bearer-token based for this proof-of-approach.
+- Optional bearer-token middleware is included for clients that support custom headers.
+- Claude.ai hosted connector auth should be validated separately; static user-pasted bearer tokens are not the assumed production path.
 - Tool outputs are read-only.
 - MLS field exposure must be reviewed against the client's ARMLS/FBS permissions before production.
 
